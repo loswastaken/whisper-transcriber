@@ -31,7 +31,10 @@ RUN python -c "import zipfile; zipfile.ZipFile('/tmp/deno.zip').extract('deno', 
 
 # yt-dlp in its own layer so bumping YTDLP_VERSION rebuilds only from here.
 ARG YTDLP_VERSION=2026.11.23
-RUN pip install --no-cache-dir "yt-dlp[default]==${YTDLP_VERSION}" \
+# curl-cffi is not part of yt-dlp[default]; Vimeo player URLs need it for TLS
+# impersonation (HTTP 401 without it). Pin stays below yt-dlp's <0.18 cap.
+ARG CURL_CFFI_VERSION=0.17.0
+RUN pip install --no-cache-dir "yt-dlp[default]==${YTDLP_VERSION}" "curl-cffi==${CURL_CFFI_VERSION}" \
     && yt-dlp --version
 
 COPY app ./app

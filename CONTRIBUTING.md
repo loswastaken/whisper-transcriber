@@ -42,9 +42,12 @@ These are the design rules for changes to this project (for people and coding as
   MLX backend reads the WAV itself so mlx_whisper never starts its own ffmpeg.
 - **Mac native run:** `requirements-mac.txt` (no faster-whisper/av) and
   `scripts/run-mac.sh` / `scripts/stop-mac.sh`. Default bind is `127.0.0.1`; `HOST`
-  overrides it. Keep its yt-dlp pin in step with the Dockerfile's `YTDLP_VERSION`.
+  overrides it. Keep its yt-dlp pin in step with the Dockerfile's `YTDLP_VERSION`,
+  and the curl-cffi pin in step with `CURL_CFFI_VERSION`. Public Vimeo watch URLs
+  are rewritten to the embed player in `urlcheck.normalize_download_url`; do not
+  add cookie or login support to the core app.
 - Pure logic stays stdlib-only (`textfmt`, `urlcheck`, `cleanup`, `filenames`, `procs`) with
   `unittest` tests in `tests/`. There is no package.json; do not add one.
-- yt-dlp and deno are pinned via Dockerfile build args (`YTDLP_VERSION`, `DENO_VERSION`).
+- yt-dlp, deno and curl-cffi are pinned via Dockerfile build args (`YTDLP_VERSION`, `DENO_VERSION`, `CURL_CFFI_VERSION`).
   See README "Bumping yt-dlp".
 - Update README.md (API, settings, limits) and this file when behaviour changes.

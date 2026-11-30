@@ -81,3 +81,42 @@ class YtdlpResolutionTest(unittest.TestCase):
             self.assertEqual(got, source)
             self.assertEqual(seen["cmd"][0], script)
             self.assertEqual(seen["cmd"][-2:], ["--", "https://example.invalid/v"])
+
+    def test_download_rewrites_vimeo_watch_url(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = self._install(tmp)
+            job = os.path.join(tmp, "job")
+            os.makedirs(job)
+            source = os.path.join(job, "source.m4a")
+            with open(source, "wb") as f:
+                f.write(b"audio")
+            seen = {}
+
+            class FakeChild:
+                def __init__(self, cmd, *args, **kwargs):
+                    seen["cmd"] = cmd
+                    self.reason = None
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+                class proc:
+                    stdout = []
+
+                def wait(self):
+                    return 0
+
+            with mock.patch.object(sys, "prefix", tmp), \
+                    mock.patch.object(fetch, "Child", FakeChild):
+                fetch.download(
+                    "https://vimeo.com/659609762?t=8", job, 3600,
+                    lambda _progress: None, lambda _title: None,
+                )
+            self.assertEqual(seen["cmd"][0], script)
+            self.assertEqual(
+                seen["cmd"][-2:],
+                ["--", "https://player.vimeo.com/video/659609762"],
+            )

@@ -3,7 +3,7 @@ import socket
 import unittest
 from unittest import mock
 
-from app.urlcheck import UrlError, check_url, is_public_address
+from app.urlcheck import UrlError, check_url, is_public_address, normalize_download_url
 
 PUBLIC = "8.8.8.8"
 # Built from integers so no private literals appear in the source tree.
@@ -96,6 +96,46 @@ class UrlCheckTest(unittest.TestCase):
         self.assertFalse(is_public_address(PRIVATE_A))
         self.assertFalse(is_public_address("::1"))
         self.assertFalse(is_public_address("not-an-ip"))
+
+
+class NormalizeDownloadUrlTest(unittest.TestCase):
+    def test_rewrites_vimeo_watch_url(self):
+        self.assertEqual(
+            normalize_download_url("https://vimeo.com/659609762?t=8"),
+            "https://player.vimeo.com/video/659609762",
+        )
+        self.assertEqual(
+            normalize_download_url("https://www.vimeo.com/659609762"),
+            "https://player.vimeo.com/video/659609762",
+        )
+
+    def test_keeps_unlisted_hash(self):
+        self.assertEqual(
+            normalize_download_url("https://vimeo.com/659609762/abcdef12"),
+            "https://player.vimeo.com/video/659609762?h=abcdef12",
+        )
+        self.assertEqual(
+            normalize_download_url("https://vimeo.com/659609762?h=abcdef12&t=8"),
+            "https://player.vimeo.com/video/659609762?h=abcdef12",
+        )
+
+    def test_player_url_is_normalized_in_place(self):
+        self.assertEqual(
+            normalize_download_url("https://player.vimeo.com/video/659609762"),
+            "https://player.vimeo.com/video/659609762",
+        )
+        self.assertEqual(
+            normalize_download_url("http://player.vimeo.com/video/659609762?t=8"),
+            "https://player.vimeo.com/video/659609762",
+        )
+
+    def test_leaves_other_urls_and_vimeo_paths_alone(self):
+        youtube = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        self.assertEqual(normalize_download_url(youtube), youtube)
+        channel = "https://vimeo.com/channels/staffpicks/659609762"
+        self.assertEqual(normalize_download_url(channel), channel)
+        self.assertEqual(normalize_download_url("not a url"), "not a url")
+
 
 
 if __name__ == "__main__":

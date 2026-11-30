@@ -14,6 +14,7 @@ from typing import Callable, List, Optional, Tuple
 
 from .errors import UserError
 from .procs import Child, JobCancelled
+from .urlcheck import normalize_download_url
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +84,10 @@ def download(url: str, job_dir: str, max_media_seconds: int,
 
     Raises JobCancelled if cancel is set while yt-dlp runs.
     """
+    rewritten = normalize_download_url(url)
+    if rewritten != url:
+        log.info("rewrote download URL from %s to %s", url, rewritten)
+        url = rewritten
     cmd = ytdlp_argv() + [
         "--ignore-config",
         "--no-playlist",
