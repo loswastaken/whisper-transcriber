@@ -8,4 +8,9 @@ python-multipart==0.0.20
 mlx-whisper==0.4.3
 # Keep in step with YTDLP_VERSION in the Dockerfile. run-mac.sh reinstalls
 # when this file changes.
-yt-dlp[default]==2025.11.12
+yt-dlp[default]==2026.11.23
+# curl_cffi lets yt-dlp impersonate a browser TLS fingerprint. Vimeo's
+# embed player (player.vimeo.com) refuses requests without it (HTTP 401).
+# yt-dlp's [default] extra does not install this; keep the pin below 0.18
+# (yt-dlp 2026.11.23's curl-cffi extra).
+curl-cffi==0.17.0

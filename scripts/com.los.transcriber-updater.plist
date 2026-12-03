@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template. Do not load this file directly. Run scripts/auto-update-mac.sh --install
+     to write ~/Library/LaunchAgents/com.los.transcriber-updater.plist with real paths. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.los.transcriber-updater</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>APP_HOME/src/scripts/auto-update-mac.sh</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>300</integer>
+  <key>WorkingDirectory</key>
+  <string>APP_HOME</string>
+</dict>
+</plist>

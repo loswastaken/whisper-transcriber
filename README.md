@@ -1,8 +1,8 @@
 # whisper-transcriber
 
 A small self-hosted web app for transcribing audio and video with
-[Whisper](https://github.com/openai/whisper). Paste a media link (YouTube or anything
-else [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports) or upload a file, and the
+[Whisper](https://github.com/openai/whisper). Paste a media link (YouTube, Vimeo, or
+anything else [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports) or upload a file, and the
 page shows the transcript with a one-click **Copy** button plus **TXT** and **SRT**
 downloads. Jobs queue up, show progress, and can be stopped with a **Stop** button.
 
@@ -65,13 +65,22 @@ scripts/run-mac.sh
 Then open `http://127.0.0.1:8090/`. Details are in
 [Run natively on a Mac](#run-natively-on-a-mac-apple-silicon-mlx).
 
-### yt-dlp and deno
+### yt-dlp, deno and curl-cffi
 
 Links are downloaded with yt-dlp, which needs the [deno](https://deno.com/) JavaScript
-runtime for YouTube. The Docker image bundles both (pinned, see
-[Bumping yt-dlp](#bumping-yt-dlp)). On a Mac, yt-dlp is installed into the venv and
-deno comes from Homebrew; without deno, YouTube links will likely fail. Sites change
-often, so if links stop working, bump yt-dlp first.
+runtime for YouTube and [curl_cffi](https://github.com/lexiforest/curl_cffi) for
+sites that check a browser TLS fingerprint. The Docker image bundles yt-dlp, deno
+and curl-cffi (pinned, see [Bumping yt-dlp](#bumping-yt-dlp)). On a Mac, yt-dlp and
+curl-cffi are installed into the venv and deno comes from Homebrew; without deno,
+YouTube links may fail.
+
+Vimeo watch pages (`vimeo.com/<id>`, including `?t=` timestamps) currently require
+a logged-in API client. The app rewrites those to the public embed player
+(`player.vimeo.com/video/<id>`), which works for ordinary public and unlisted
+videos when curl-cffi is installed. Private or domain-restricted embeds still
+fail, and the app never uses your browser cookies. Sites change often, so if
+links stop working, bump yt-dlp first (and curl-cffi if Vimeo starts returning
+401 again).
 
 ## Health check
 
@@ -166,7 +175,11 @@ scripts/stop-mac.sh
   `python3.12` (or `python3.12` on `PATH`, or `uv` if neither exists), creates a
   venv in `~/Apps/transcriber/venv` and installs `requirements-mac.txt` into it.
   It installs again only when that file changes, so after `git pull` just run the
-  script again. The Python packages (mlx, torch and others) are a large download.
+  script again. Before the server starts, the script puts that venv's `bin` on
+  `PATH`. A LaunchAgent otherwise leaves `PATH` as
+  `/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`, so downloads invoke the
+  `yt-dlp` installed next to the app's own Python. The Python packages (mlx,
+  torch and others) are a large download.
 - Everything lives under `APP_HOME` (default `~/Apps/transcriber`): `data/` (jobs),
   `models/` (Hugging Face cache, `HF_HOME`), `venv/` and `transcriber.pid`.
   `DATA_DIR`, `HF_HOME`, `PORT`, `MLX_MODEL` and the other settings can be
@@ -187,8 +200,17 @@ scripts/stop-mac.sh
 - `scripts/stop-mac.sh` sends SIGTERM to the server only. A yt-dlp download or
   ffmpeg conversion that is running at that moment is not stopped with it; press
   Stop on the job first if you want it gone at once.
-- To bump yt-dlp on the Mac, change its pin in `requirements-mac.txt`; the next
-  start reinstalls.
+- To bump yt-dlp on the Mac, change its pin in `requirements-mac.txt` (and
+  `curl-cffi` if you are bumping that too); the next start reinstalls.
+- To keep two Macs on the same code, install the updater LaunchAgent with
+  `scripts/auto-update-mac.sh --install`. It fetches from GitHub every 5 minutes
+  and, if the tracked branch moved, fast-forwards and restarts the app. A change
+  only reaches the other Mac after it is **committed and pushed**. Uncommitted
+  local edits are never discarded: a dirty checkout or a non-fast-forward is
+  skipped with a line in `~/Apps/transcriber/update.log`. The updater tracks the
+  current branch until that branch is merged to `main` or deleted on origin, then
+  switches to `main` on its own.
+
 
 ## API
 
@@ -265,8 +287,9 @@ docker compose exec transcriber yt-dlp --version
 ```
 
 The deno JavaScript runtime that yt-dlp needs for YouTube is pinned the same way
-with `DENO_VERSION`. On a Mac, yt-dlp is pinned in `requirements-mac.txt` and deno
-comes from Homebrew.
+with `DENO_VERSION`. curl-cffi (needed for Vimeo) is pinned as `CURL_CFFI_VERSION`
+in the same image layer. On a Mac, yt-dlp and curl-cffi are pinned in
+`requirements-mac.txt` and deno comes from Homebrew.
 
 ## Development
 
@@ -298,7 +321,7 @@ Layout:
 - `app/cleanup.py`: retention sweep and media cleanup
 - `app/filenames.py`: upload extension allow-list, display names, Content-Disposition
 - `app/config.py`: environment settings
-- `scripts/run-mac.sh`, `scripts/stop-mac.sh`, `requirements-mac.txt`: native Mac run
+- `scripts/run-mac.sh`, `scripts/stop-mac.sh`, `scripts/auto-update-mac.sh`, `requirements-mac.txt`: native Mac run
 
 ## License
 
